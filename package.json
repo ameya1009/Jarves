@@ -1,0 +1,26 @@
+{
+  "name": "jarves",
+  "version": "0.1.0",
+  "description": "Zero-dependency Node.js/TypeScript CLI assistant for repository audits, branch safety, Markdown link verification, toolchain diagnostics, and evidence-backed reporting.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "jarves": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "cli": "node src/cli.ts"
+  },
+  "keywords": [
+    "cli",
+    "developer-tools",
+    "git",
+    "markdown",
+    "audit",
+    "typescript"
+  ],
+  "license": "MIT"
+}
