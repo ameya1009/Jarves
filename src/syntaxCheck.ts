@@ -17,7 +17,7 @@ export interface SyntaxCheckResult {
 }
 
 function collectTsFiles(targetPaths: string[]): { files: string[]; issues: SyntaxCheckIssue[] } {
-  const files: string[] = [];
+  const seenFiles = new Set<string>();
   const issues: SyntaxCheckIssue[] = [];
 
   for (const rawTarget of targetPaths) {
@@ -33,7 +33,12 @@ function collectTsFiles(targetPaths: string[]): { files: string[]; issues: Synta
     const stat = fs.statSync(resolved);
     if (stat.isFile()) {
       if (resolved.endsWith(".ts")) {
-        files.push(resolved);
+        seenFiles.add(resolved);
+      } else {
+        issues.push({
+          file: resolved,
+          reason: `Target file is not a TypeScript (.ts) file: ${resolved}`,
+        });
       }
       continue;
     }
@@ -51,13 +56,13 @@ function collectTsFiles(targetPaths: string[]): { files: string[]; issues: Synta
             stack.push(path.join(current, entry.name));
           }
         } else if (entry.isFile() && entry.name.endsWith(".ts")) {
-          files.push(path.join(current, entry.name));
+          seenFiles.add(path.join(current, entry.name));
         }
       }
     }
   }
 
-  files.sort((a, b) => a.localeCompare(b));
+  const files = Array.from(seenFiles).sort((a, b) => a.localeCompare(b));
   return { files, issues };
 }
 
@@ -83,6 +88,12 @@ export function checkTypeScriptPaths(targetPaths: string[]): SyntaxCheckResult {
   }
 
   const { files, issues } = collectTsFiles(targetPaths);
+  if (files.length === 0 && issues.length === 0) {
+    issues.push({
+      file: path.resolve(targetPaths[0]),
+      reason: "No TypeScript (.ts) files found in target path(s)",
+    });
+  }
   for (const file of files) {
     const source = fs.readFileSync(file, "utf8");
     const issue = checkTypeScriptSource(source, file);

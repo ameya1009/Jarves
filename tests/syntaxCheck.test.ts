@@ -43,3 +43,25 @@ test("checkTypeScriptPaths detects invalid .ts files on disk and missing paths",
   assert.equal(missingResult.valid, false);
   assert.equal(missingResult.issues.length, 1);
 });
+
+test("checkTypeScriptPaths rejects non-.ts files, empty directories, and deduplicates overlapping targets", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jarves-syntax-edge-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const emptyDirResult = checkTypeScriptPaths([dir]);
+  assert.equal(emptyDirResult.valid, false);
+  assert.equal(emptyDirResult.filesChecked, 0);
+  assert.match(emptyDirResult.issues[0]?.reason ?? "", /No TypeScript/i);
+
+  const readmeFile = path.join(dir, "README.md");
+  fs.writeFileSync(readmeFile, "# Not TypeScript\n", "utf8");
+  const nonTsResult = checkTypeScriptPaths([readmeFile]);
+  assert.equal(nonTsResult.valid, false);
+  assert.equal(nonTsResult.filesChecked, 0);
+  assert.match(nonTsResult.issues[0]?.reason ?? "", /not a TypeScript/i);
+
+  const singleResult = checkTypeScriptPaths(["src"]);
+  const overlappingResult = checkTypeScriptPaths(["src", "src/cli.ts"]);
+  assert.equal(overlappingResult.valid, true);
+  assert.equal(overlappingResult.filesChecked, singleResult.filesChecked);
+});
